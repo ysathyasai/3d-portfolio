@@ -16,6 +16,7 @@ import {
   getGuidedShortcut,
   startGuidedTouch,
   moveGuidedTouch,
+  guidedWheelPixels,
 } from './utils/worldLogic';
 import { soundEngine } from './utils/soundEngine';
 import {
@@ -128,10 +129,12 @@ export default function App() {
       if (target && target.closest('.overflow-y-auto')) {
         return;
       }
-      if (!introDismissed && Math.abs(e.deltaY) > 10) {
+      const pixels = guidedWheelPixels(e, window.innerHeight);
+      if (!pixels) return;
+      if (!introDismissed && Math.abs(pixels) > 10) {
         setIntroDismissed(true);
       }
-      const delta = e.deltaY * 0.00032;
+      const delta = pixels * 0.00032;
       setScrollProgress((prev) => clamp01(prev + delta));
     };
 

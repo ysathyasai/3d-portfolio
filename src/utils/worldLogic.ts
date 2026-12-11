@@ -356,3 +356,19 @@ export function moveGuidedTouch(previous: GuidedTouchPoint | null, touches: Arra
   return { next, deltaY: previous.clientY - next.clientY };
 }
 
+export function guidedWheelPixels(
+  event: Pick<WheelEvent, 'deltaMode' | 'deltaY' | 'ctrlKey' | 'metaKey'>,
+  viewportHeight: number,
+): number {
+  if (event.ctrlKey || event.metaKey) return 0;
+  const mode = event.deltaMode;
+  const delta = event.deltaY;
+  if (!Number.isFinite(delta)) return 0;
+
+  if (mode === 0) return delta; // pixels
+  if (mode === 1) return delta * 16; // approximate pixels per line
+  if (mode === 2 && Number.isFinite(viewportHeight) && viewportHeight > 0) {
+    return delta * viewportHeight;
+  }
+  return 0;
+}
