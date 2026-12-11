@@ -22,10 +22,7 @@ import {
   type DronePadHold,
 } from './utils/worldLogic';
 import { soundEngine } from './utils/soundEngine';
-import {
-  DeveloperUniverseCanvas,
-  type Interactive3DSelection,
-} from './components/DeveloperUniverseCanvas';
+import type { Interactive3DSelection } from './components/DeveloperUniverseCanvas';
 import { TopBar } from './components/TopBar';
 import { BottomControlDock } from './components/BottomControlDock';
 import { ChapterNarrativeOverlay } from './components/ChapterNarrativeOverlay';
@@ -37,6 +34,27 @@ import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Compass } from 'lucide-react
 const AiArchitectureLabModal = lazy(() =>
   import('./components/AiArchitectureLabModal').then((module) => ({ default: module.AiArchitectureLabModal })),
 );
+
+const DeveloperUniverseCanvas = lazy(() =>
+  import('./components/DeveloperUniverseCanvas').then((module) => ({ default: module.DeveloperUniverseCanvas })),
+);
+
+class UniverseLoadBoundary extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <p role="alert" className="pointer-events-none fixed bottom-28 left-4 z-10 max-w-sm rounded bg-slate-950 p-3 text-sm">
+        The 3D scene could not load. You can still browse the portfolio, or refresh to try the scene again.
+      </p>
+    );
+  }
+}
 
 class AiLabLoadBoundary extends React.Component<
   { isOpen: boolean; onClose: () => void; children: React.ReactNode },
@@ -74,6 +92,12 @@ export default function App() {
   );
   const [exploreMode, setExploreMode] = useState<boolean>(initialRoute.exploreMode);
   const [quickViewOpen, setQuickViewOpen] = useState<boolean>(initialRoute.quickView);
+  const showUniverse = introDismissed && !quickViewOpen;
+  const [universeRequested, setUniverseRequested] = useState(false);
+  useEffect(() => {
+    if (showUniverse) setUniverseRequested(true);
+  }, [showUniverse]);
+
   const [projectGridOpen, setProjectGridOpen] = useState<boolean>(false);
   const [aiLabOpen, setAiLabOpen] = useState<boolean>(false);
   const [aiLabRequested, setAiLabRequested] = useState(false);
@@ -319,17 +343,27 @@ export default function App() {
       className="relative w-screen h-screen overflow-hidden bg-[#070B14] text-slate-100 select-none"
     >
       {/* Full-Viewport 3D Developer Universe Canvas */}
-      <DeveloperUniverseCanvas
-        scrollProgress={scrollProgress}
-        exploreMode={exploreMode}
-        qualityMode={qualityMode}
-        reducedMotion={reducedMotion}
-        selectedArtifactId={selectedArtifactId}
-        selectedConstellationId={selectedConstellationId}
-        onSelectObject={handleSelect3DObject}
-        onHoverObject={setHovered3DObject}
-        mobileJoystickVector={dronePadHold?.direction}
-      />
+      {(showUniverse || universeRequested) && (
+        <UniverseLoadBoundary>
+          <Suspense fallback={showUniverse ? (
+            <p role="status" className="pointer-events-none fixed bottom-28 left-4 z-10 rounded bg-slate-950 p-3 text-sm">
+              Loading 3D scene…
+            </p>
+          ) : null}>
+            <DeveloperUniverseCanvas
+              scrollProgress={scrollProgress}
+              exploreMode={exploreMode}
+              qualityMode={qualityMode}
+              reducedMotion={reducedMotion}
+              selectedArtifactId={selectedArtifactId}
+              selectedConstellationId={selectedConstellationId}
+              onSelectObject={handleSelect3DObject}
+              onHoverObject={setHovered3DObject}
+              mobileJoystickVector={dronePadHold?.direction}
+            />
+          </Suspense>
+        </UniverseLoadBoundary>
+      )}
 
       {/* Top Navigation Bar (Strict 3-Zone Contract) */}
       <TopBar
