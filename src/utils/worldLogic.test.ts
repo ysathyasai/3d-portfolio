@@ -1,7 +1,9 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
   clamp01,
+  getGuidedShortcut,
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
   interpolateCameraState,
@@ -168,4 +170,42 @@ test('project search keeps meaningful non Latin vowel marks', () => {
     { ...base, id: 'sample-long', title: 'కాల' },
   ];
   assert.deepEqual(filterProjects(projects, 'all', 'కాల').map((project) => project.id), ['sample-long']);
+});
+
+function shortcutEvent(key: string, overrides: Partial<Parameters<typeof getGuidedShortcut>[0]> = {}) {
+  return {
+    key, target: null, repeat: false, defaultPrevented: false, isComposing: false,
+    altKey: false, ctrlKey: false, metaKey: false, shiftKey: false, ...overrides,
+  };
+}
+test("guided keyboard shortcuts leave text editing and consumed events alone", () => {
+  const textbox = { closest: () => ({}) } as unknown as EventTarget;
+  const editable = { isContentEditable: true } as unknown as EventTarget;
+  assert.equal(getGuidedShortcut(shortcutEvent('PageDown', { target: textbox }), false), null);
+  assert.equal(getGuidedShortcut(shortcutEvent('h', { target: editable }), false), null);
+  assert.equal(getGuidedShortcut(shortcutEvent('h', { isComposing: true }), false), null);
+  assert.equal(getGuidedShortcut(shortcutEvent('ArrowDown', { defaultPrevented: true }), false), null);
+});
+test("guided keyboard shortcuts respect modifier keys and explore mode", () => {
+  for (const modifier of ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'] as const) {
+    assert.equal(getGuidedShortcut(shortcutEvent('PageDown', { [modifier]: true }), false), null);
+  }
+  assert.equal(getGuidedShortcut(shortcutEvent('ArrowDown'), true), null);
+  assert.equal(getGuidedShortcut(shortcutEvent('h'), true), 'toggle-dock');
+});
+test("holding the dock shortcut does not repeatedly toggle the dock", () => {
+  assert.equal(getGuidedShortcut(shortcutEvent('h', { repeat: true }), false), null);
+  assert.equal(getGuidedShortcut(shortcutEvent('H', { shiftKey: true }), false), 'toggle-dock');
+});
+test("guided arrows and page keys map to one chapter action", () => {
+  for (const key of ['ArrowDown', 'PageDown']) assert.equal(getGuidedShortcut(shortcutEvent(key), false), 'next');
+  for (const key of ['ArrowUp', 'PageUp']) assert.equal(getGuidedShortcut(shortcutEvent(key), false), 'previous');
+  assert.equal(getGuidedShortcut(shortcutEvent('Enter'), false), null);
+});
+test("portfolio app delegates guided keyboard events to the tested shortcut function", () => {
+  const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const handler = source.slice(source.indexOf('const handleKeyDown'), source.indexOf("window.addEventListener('wheel'"));
+  assert.match(handler, /if \(isModalActive\) return;/);
+  assert.match(handler, /getGuidedShortcut\(e, exploreMode\)/);
+  assert.match(handler, /handleSelectChapter\(activeChapterIndex \+ \(shortcut === 'next' \? 1 : -1\)\)/);
 });

@@ -13,6 +13,7 @@ import {
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
   parseInitialUrlState,
+  getGuidedShortcut,
 } from './utils/worldLogic';
 import { soundEngine } from './utils/soundEngine';
 import {
@@ -160,23 +161,12 @@ export default function App() {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isModalActive) return;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-
-      if (e.key === 'h' || e.key === 'H') {
+      const shortcut = getGuidedShortcut(e, exploreMode);
+      if (shortcut === 'toggle-dock') {
         setDockCollapsed((p) => !p);
-        return;
-      }
-
-      if (!exploreMode) {
-        if (e.key === 'ArrowDown' || e.key === 'PageDown') {
-          e.preventDefault();
-          setIntroDismissed(true);
-          handleSelectChapter(Math.min(CHAPTERS.length - 1, activeChapterIndex + 1));
-        } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
-          e.preventDefault();
-          handleSelectChapter(Math.max(0, activeChapterIndex - 1));
-        }
+      } else if (shortcut) {
+        e.preventDefault();
+        handleSelectChapter(activeChapterIndex + (shortcut === 'next' ? 1 : -1));
       }
     };
 

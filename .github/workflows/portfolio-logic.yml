@@ -19,6 +19,7 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /package.json
+            /src/App.tsx
             /src/utils/worldLogic.ts
             /src/utils/worldLogic.test.ts
             /src/data/portfolio.ts
