@@ -24,6 +24,7 @@ jobs:
             /src/utils/favicon.test.ts
             /src/utils/softwareFramePacer.ts
             /src/utils/softwareFramePacer.test.ts
+            /src/utils/webglFallback.test.ts
             /src/App.tsx
             /src/components/DeveloperUniverseCanvas.tsx
             /src/utils/worldLogic.ts
