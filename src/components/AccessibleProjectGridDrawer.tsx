@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { X, Github, ExternalLink, Sparkles } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
 import { filterProjects } from '../utils/worldLogic';
@@ -18,23 +18,44 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
 }) => {
   const [category, setCategory] = useState<'all' | 'ai-ml' | 'fullstack' | 'web3' | 'systems'>('all');
   const [query, setQuery] = useState('');
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+
+    dialog.showModal();
+    titleRef.current?.focus({ preventScroll: true });
+    return () => dialog.close();
+  }, [isOpen]);
+
+  // Close before unmount or a handoff so the next dialog inherits the original opener.
+  const closeThen = (next: () => void) => {
+    dialogRef.current?.close();
+    next();
+  };
 
   if (!isOpen) return null;
 
   const filtered = filterProjects(PROJECTS, category, query);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="project-grid-drawer-title"
-      className="fixed inset-0 z-40 bg-black/80 flex justify-end"
-      onClick={onClose}
+      className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none border-0 bg-transparent p-0 open:flex open:justify-end backdrop:bg-black/80"
+      onCancel={(event) => {
+        event.preventDefault();
+        closeThen(onClose);
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closeThen(onClose);
+      }}
     >
       <div
         className="w-full max-w-4xl bg-[#070B14] border-l border-slate-800 h-full overflow-y-auto p-6 sm:p-8 text-slate-100"
-        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 pb-5 border-b border-slate-800">
           <div>
@@ -43,6 +64,8 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
             </div>
             <h2
               id="project-grid-drawer-title"
+              ref={titleRef}
+              tabIndex={-1}
               className="text-2xl font-bold text-white font-display"
             >
               All Verified Projects ({filtered.length})
@@ -50,7 +73,7 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => closeThen(onClose)}
             aria-label="Close Project Directory"
             className="p-2 rounded-lg bg-slate-900 text-slate-400 hover:text-white border border-slate-800 cursor-pointer"
           >
@@ -149,7 +172,7 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
               <div className="flex flex-wrap items-center gap-2 mt-4 pt-3 border-t border-slate-800/80">
                 <button
                   type="button"
-                  onClick={() => onSelectProject(proj)}
+                  onClick={() => closeThen(() => onSelectProject(proj))}
                   className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
                 >
                   Inspect Architecture
@@ -176,7 +199,7 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
                 )}
                 <button
                   type="button"
-                  onClick={() => onAnalyzeWithAi(proj.title)}
+                  onClick={() => closeThen(() => onAnalyzeWithAi(proj.title))}
                   className="ml-auto p-1.5 rounded-lg bg-slate-900 text-amber-300 border border-amber-500/30 hover:border-amber-400 cursor-pointer"
                   title="Analyze Architecture with Gemini"
                   aria-label={`Analyze ${proj.title} with Gemini`}
@@ -188,6 +211,6 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
           ))}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
