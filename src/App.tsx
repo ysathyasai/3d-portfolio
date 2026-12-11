@@ -17,6 +17,9 @@ import {
   startGuidedTouch,
   moveGuidedTouch,
   guidedWheelPixels,
+  pressDronePad,
+  releaseDronePad,
+  type DronePadHold,
 } from './utils/worldLogic';
 import { soundEngine } from './utils/soundEngine';
 import {
@@ -68,10 +71,36 @@ export default function App() {
     CONSTELLATION_NODES[0].id,
   );
   const [hovered3DObject, setHovered3DObject] = useState<Interactive3DSelection | null>(null);
-  const [mobileJoystick, setMobileJoystick] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
+  const [dronePadHold, setDronePadHold] = useState<DronePadHold | null>(null);
+
+  const startDronePad = (event: React.PointerEvent<HTMLButtonElement>, direction: DronePadHold['direction']) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const pointerId = event.pointerId;
+    event.currentTarget.setPointerCapture(pointerId);
+    setDronePadHold((previous) => pressDronePad(previous, pointerId, direction));
+  };
+
+  const stopDronePad = (event: React.PointerEvent<HTMLButtonElement>) => {
+    const pointerId = event.pointerId;
+    setDronePadHold((previous) => releaseDronePad(previous, pointerId));
+  };
+
+  useEffect(() => {
+    const resetDronePad = () => setDronePadHold(null);
+    if (!exploreMode) {
+      resetDronePad();
+      return;
+    }
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') resetDronePad();
+    };
+    window.addEventListener('blur', resetDronePad);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('blur', resetDronePad);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [exploreMode]);
 
   const activeChapterIndex = getChapterIndexFromProgress(scrollProgress, CHAPTERS.length);
   const prevChapterRef = useRef<number>(activeChapterIndex);
@@ -270,7 +299,7 @@ export default function App() {
         selectedConstellationId={selectedConstellationId}
         onSelectObject={handleSelect3DObject}
         onHoverObject={setHovered3DObject}
-        mobileJoystickVector={mobileJoystick}
+        mobileJoystickVector={dronePadHold?.direction}
       />
 
       {/* Top Navigation Bar (Strict 3-Zone Contract) */}
@@ -373,14 +402,15 @@ export default function App() {
               </div>
 
               {/* Touch-Friendly Drone Pad for Mobile & Tablet */}
-              <div className="pointer-events-auto grid grid-cols-3 gap-1.5 bg-[#0B1221]/95 border border-slate-800 p-2 rounded-xl">
+              <div className="pointer-events-auto touch-none grid grid-cols-3 gap-1.5 bg-[#0B1221]/95 border border-slate-800 p-2 rounded-xl">
                 <div />
                 <button
                   type="button"
                   aria-label="Fly Drone Forward"
-                  onPointerDown={() => setMobileJoystick({ x: 0, y: 1 })}
-                  onPointerUp={() => setMobileJoystick({ x: 0, y: 0 })}
-                  onPointerLeave={() => setMobileJoystick({ x: 0, y: 0 })}
+                  onPointerDown={(event) => startDronePad(event, { x: 0, y: 1 })}
+                  onPointerUp={stopDronePad}
+                  onPointerCancel={stopDronePad}
+                  onLostPointerCapture={stopDronePad}
                   className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 border border-slate-800 cursor-pointer"
                 >
                   <ArrowUp className="w-4 h-4" />
@@ -389,9 +419,10 @@ export default function App() {
                 <button
                   type="button"
                   aria-label="Fly Drone Left"
-                  onPointerDown={() => setMobileJoystick({ x: -1, y: 0 })}
-                  onPointerUp={() => setMobileJoystick({ x: 0, y: 0 })}
-                  onPointerLeave={() => setMobileJoystick({ x: 0, y: 0 })}
+                  onPointerDown={(event) => startDronePad(event, { x: -1, y: 0 })}
+                  onPointerUp={stopDronePad}
+                  onPointerCancel={stopDronePad}
+                  onLostPointerCapture={stopDronePad}
                   className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 border border-slate-800 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -399,9 +430,10 @@ export default function App() {
                 <button
                   type="button"
                   aria-label="Fly Drone Backward"
-                  onPointerDown={() => setMobileJoystick({ x: 0, y: -1 })}
-                  onPointerUp={() => setMobileJoystick({ x: 0, y: 0 })}
-                  onPointerLeave={() => setMobileJoystick({ x: 0, y: 0 })}
+                  onPointerDown={(event) => startDronePad(event, { x: 0, y: -1 })}
+                  onPointerUp={stopDronePad}
+                  onPointerCancel={stopDronePad}
+                  onLostPointerCapture={stopDronePad}
                   className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 border border-slate-800 cursor-pointer"
                 >
                   <ArrowDown className="w-4 h-4" />
@@ -409,9 +441,10 @@ export default function App() {
                 <button
                   type="button"
                   aria-label="Fly Drone Right"
-                  onPointerDown={() => setMobileJoystick({ x: 1, y: 0 })}
-                  onPointerUp={() => setMobileJoystick({ x: 0, y: 0 })}
-                  onPointerLeave={() => setMobileJoystick({ x: 0, y: 0 })}
+                  onPointerDown={(event) => startDronePad(event, { x: 1, y: 0 })}
+                  onPointerUp={stopDronePad}
+                  onPointerCancel={stopDronePad}
+                  onLostPointerCapture={stopDronePad}
                   className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 active:bg-amber-500 active:text-slate-950 text-slate-200 border border-slate-800 cursor-pointer"
                 >
                   <ArrowRight className="w-4 h-4" />

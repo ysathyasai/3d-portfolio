@@ -8,6 +8,8 @@ import {
   moveGuidedTouch,
   guidedWheelPixels,
   capExploreMovement,
+  pressDronePad,
+  releaseDronePad,
   getGuidedShortcut,
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
@@ -366,4 +368,26 @@ test("canvas applies bounded explore movement after combining keyboard and joyst
   assert.match(source, /forwardInput \+= joyVec.y;\s*}\s*const movement = capExploreMovement\(forwardInput, rightInput\);/);
   assert.match(source, /addScaledVector\(_droneForward, movement.forward \* moveSpeed\)/);
   assert.match(source, /addScaledVector\(_droneRight, movement.right \* moveSpeed\)/);
+});
+
+test("drone pad ignores other pointers while one direction is held", () => {
+  const start = pressDronePad(null, 4, { x: 0, y: 1 });
+  assert.equal(pressDronePad(start, 7, { x: 1, y: 0 }), start);
+  assert.equal(releaseDronePad(start, 7), start);
+});
+test("drone pad neutralizes on release and accepts a new pointer", () => {
+  const start = pressDronePad(null, 4, { x: 0, y: -1 });
+  const released = releaseDronePad(start, 4);
+  assert.equal(released, null);
+  assert.deepEqual(pressDronePad(released, 7, { x: -1, y: 0 }), { pointerId: 7, direction: { x: -1, y: 0 } });
+});
+test("all drone pad directions reset on cancel lost capture and focus changes", () => {
+  const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.equal((source.match(/onPointerCancel=\{stopDronePad\}/g) ?? []).length, 4);
+  assert.equal((source.match(/onLostPointerCapture=\{stopDronePad\}/g) ?? []).length, 4);
+  assert.equal((source.match(/onPointerUp=\{stopDronePad\}/g) ?? []).length, 4);
+  assert.match(source, /event.currentTarget.setPointerCapture\(pointerId\)/);
+  assert.match(source, /window.addEventListener\('blur', resetDronePad\)/);
+  assert.match(source, /document.addEventListener\('visibilitychange', handleVisibility\)/);
+  assert.match(source, /if \(!exploreMode\) \{\s*resetDronePad\(\);/);
 });
