@@ -317,3 +317,32 @@ test("portfolio app applies normalized wheel movement and intro threshold", () =
   assert.match(handler, /pixels \* 0\.00032/);
   assert.doesNotMatch(handler, /e\.deltaY|preventDefault\(/);
 });
+
+test("reduced motion removes the decorative camera arc on desktop and mobile", () => {
+  const progress = 0.5 / (CHAPTERS.length - 1);
+  for (const mobile of [false, true]) {
+    const regular = interpolateCameraState(progress, mobile);
+    const reduced = interpolateCameraState(progress, mobile, true);
+    const first = mobile ? CHAPTERS[0].mobileCameraPosition : CHAPTERS[0].cameraPosition;
+    const second = mobile ? CHAPTERS[1].mobileCameraPosition : CHAPTERS[1].cameraPosition;
+    assert.equal(reduced.cameraPosition[1], (first[1] + second[1]) / 2);
+    assert.ok(regular.cameraPosition[1] > reduced.cameraPosition[1]);
+    assert.equal(reduced.cameraPosition[0], regular.cameraPosition[0]);
+    assert.equal(reduced.cameraPosition[2], regular.cameraPosition[2]);
+  }
+});
+test("reduced motion keeps the chapter endpoints and camera look target", () => {
+  for (const mobile of [false, true]) {
+    for (const progress of [0, 1]) {
+      assert.deepEqual(interpolateCameraState(progress, mobile, true), interpolateCameraState(progress, mobile));
+    }
+    const progress = 0.42;
+    assert.deepEqual(interpolateCameraState(progress, mobile, true).cameraTarget,
+                     interpolateCameraState(progress, mobile).cameraTarget);
+  }
+});
+test("canvas passes reduced motion to initial and live camera interpolation", () => {
+  const source = readFileSync(new URL('../components/DeveloperUniverseCanvas.tsx', import.meta.url), 'utf8');
+  assert.match(source, /interpolateCameraState\(\s*propsRef.current.scrollProgress,\s*isPortrait,\s*propsRef.current.reducedMotion,?\s*\)/);
+  assert.equal((source.match(/interpolateCameraState\(prog, isMobilePortrait, isReduced\)/g) ?? []).length, 2);
+});
