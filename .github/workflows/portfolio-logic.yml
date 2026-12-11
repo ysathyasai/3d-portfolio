@@ -24,6 +24,7 @@ jobs:
             /src/utils/worldLogic.ts
             /src/utils/worldLogic.test.ts
             /src/utils/labLoading.test.ts
+            /src/utils/universeLoading.test.ts
             /src/data/portfolio.ts
       - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
         with:
