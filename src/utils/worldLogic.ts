@@ -252,29 +252,25 @@ export function parseInitialUrlState(
 
   const autostart =
     params.get('autostart') === '1' ||
-    params.get('skipIntro') === '1' ||
-    Boolean(cleanHash);
+    params.get('skipIntro') === '1';
   const quickView =
     params.get('view') === 'quick' ||
     params.get('mode') === 'recruiter' ||
     cleanHash === 'quick-view';
   const exploreMode = params.get('mode') === 'explore';
 
-  let initialChapterIndex = 0;
-  const chapterParam = params.get('chapter')?.toLowerCase() || cleanHash;
-
-  if (chapterParam) {
-    const foundIdx = CHAPTERS.findIndex(
-      (c) =>
-        c.id === chapterParam ||
-        `chapter-${c.numberLabel}` === chapterParam ||
-        c.numberLabel === chapterParam.padStart(2, '0') ||
-        String(c.index + 1) === chapterParam,
+  const findChapter = (value: string) =>
+    CHAPTERS.findIndex(
+      (chapter) =>
+        chapter.id === value ||
+        `chapter-${chapter.numberLabel}` === value ||
+        chapter.numberLabel === value.padStart(2, '0') ||
+        String(chapter.index + 1) === value,
     );
-    if (foundIdx >= 0) {
-      initialChapterIndex = foundIdx;
-    }
-  }
+  const queryChapterIndex = findChapter(params.get('chapter')?.toLowerCase() || '');
+  const hashChapterIndex = findChapter(cleanHash);
+  const linkedChapterIndex = queryChapterIndex >= 0 ? queryChapterIndex : hashChapterIndex;
+  const initialChapterIndex = Math.max(0, linkedChapterIndex);
 
   const projectParam = params.get('project');
   const matchedProj = projectParam
@@ -282,7 +278,7 @@ export function parseInitialUrlState(
     : undefined;
 
   return {
-    skipIntro: autostart || quickView || exploreMode || Boolean(matchedProj),
+    skipIntro: autostart || quickView || exploreMode || linkedChapterIndex >= 0 || Boolean(matchedProj),
     quickView,
     exploreMode,
     initialChapterIndex,
