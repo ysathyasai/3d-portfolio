@@ -6,6 +6,7 @@ import {
   bindExploreKeys,
   startGuidedTouch,
   moveGuidedTouch,
+  guidedWheelPixels,
   getGuidedShortcut,
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
@@ -291,4 +292,28 @@ test("portfolio app resets guided touch state on end and cancel", () => {
   assert.match(source, /addEventListener\('touchcancel', resetGuidedTouch/);
   assert.match(source, /removeEventListener\('touchend', resetGuidedTouch/);
   assert.match(source, /removeEventListener\('touchcancel', resetGuidedTouch/);
+});
+
+const wheel = (deltaY: number, deltaMode: number, ctrlKey = false, metaKey = false) => ({
+  deltaY, deltaMode, ctrlKey, metaKey,
+});
+test("guided wheel normalizes pixel line and page scroll units", () => {
+  assert.equal(guidedWheelPixels(wheel(32, 0), 720), 32);
+  assert.equal(guidedWheelPixels(wheel(2, 1), 720), 32);
+  assert.equal(guidedWheelPixels(wheel(-1, 2), 720), -720);
+});
+test("guided wheel ignores browser zoom gestures and unusable values", () => {
+  assert.equal(guidedWheelPixels(wheel(32, 0, true), 720), 0);
+  assert.equal(guidedWheelPixels(wheel(32, 0, false, true), 720), 0);
+  assert.equal(guidedWheelPixels(wheel(Infinity, 0), 720), 0);
+  assert.equal(guidedWheelPixels(wheel(1, 2), 0), 0);
+  assert.equal(guidedWheelPixels(wheel(1, 3), 720), 0);
+});
+test("portfolio app applies normalized wheel movement and intro threshold", () => {
+  const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const handler = source.slice(source.indexOf('const handleWheel'), source.indexOf('const resetGuidedTouch'));
+  assert.match(handler, /guidedWheelPixels\(e, window.innerHeight\)/);
+  assert.match(handler, /Math.abs\(pixels\) > 10/);
+  assert.match(handler, /pixels \* 0\.00032/);
+  assert.doesNotMatch(handler, /e\.deltaY|preventDefault\(/);
 });
