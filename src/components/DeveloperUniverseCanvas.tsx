@@ -16,6 +16,7 @@ import {
   HACKATHON_ARENAS,
   EXPERIENCE_TRACKS,
 } from '../data/portfolio';
+import { createSoftwareFramePacer } from '../utils/softwareFramePacer';
 import { bindExploreKeys, capExploreMovement, interpolateCameraState } from '../utils/worldLogic';
 
 export interface Interactive3DSelection {
@@ -1380,25 +1381,13 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
     let frameId = 0;
     let wasExploreMode = false;
 
-    function afterDraw(cb: () => void) {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      if (gl && typeof gl.fenceSync === 'function') {
-        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
-        const poll = () => {
-          const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-          if (state === gl.UNSIGNALED) {
-            frameId = window.setTimeout(poll, 5);
-          } else {
-            if (sync) gl.deleteSync(sync);
-            frameId = window.setTimeout(cb, 85);
-          }
-        };
-        frameId = window.setTimeout(poll, 5);
-      } else {
-        frameId = window.setTimeout(cb, 85);
-      }
-    }
+    const softwareContext = isSoftwareGl ? renderer.getContext() : null;
+    const softwareFramePacer = softwareContext
+      ? createSoftwareFramePacer('fenceSync' in softwareContext ? softwareContext : null, {
+          set: (callback, ms) => window.setTimeout(callback, ms),
+          clear: (id) => window.clearTimeout(id),
+        })
+      : null;
 
     function tick() {
       const now = performance.now();
@@ -1518,8 +1507,8 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
 
       renderer.render(scene, camera);
 
-      if (isSoftwareGl) {
-        afterDraw(tick);
+      if (softwareFramePacer) {
+        softwareFramePacer.afterDraw(tick);
       } else {
         frameId = requestAnimationFrame(tick);
       }
@@ -1529,7 +1518,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
 
     return () => {
       cancelAnimationFrame(frameId);
-      clearTimeout(frameId);
+      softwareFramePacer?.dispose();
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
