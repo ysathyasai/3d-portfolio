@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import {
   clamp01,
   bindExploreKeys,
+  startGuidedTouch,
+  moveGuidedTouch,
   getGuidedShortcut,
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
@@ -256,4 +258,37 @@ test("canvas uses the lifecycle bound keyboard state for explore movement", () =
   assert.match(source, /bindExploreKeys\(window, document, \(\) => propsRef.current.exploreMode\)/);
   assert.match(source, /movementKeys\.keys\.has\('KeyW'\)/);
   assert.match(source, /movementKeys\.dispose\(\)/);
+});
+
+const finger = (identifier: number, clientY: number) => ({ identifier, clientY });
+
+test("guided touch tracks one finger and preserves signed swipe distance", () => {
+  const start = startGuidedTouch([finger(2, 180)]);
+  const first = moveGuidedTouch(start, [finger(2, 157)]);
+  assert.equal(first.deltaY, 23);
+  assert.equal(moveGuidedTouch(first.next, [finger(2, 170)]).deltaY, -13);
+});
+
+test("guided touch does not resume movement after a second finger joins", () => {
+  const first = finger(2, 180);
+  const start = startGuidedTouch([first]);
+  const interrupted = moveGuidedTouch(start, [first, finger(3, 100)]);
+  assert.deepEqual(interrupted, { next: null, deltaY: 0 });
+  assert.equal(startGuidedTouch([first, finger(3, 100)]), null);
+  assert.deepEqual(moveGuidedTouch(interrupted.next, [finger(2, 85)]), { next: null, deltaY: 0 });
+});
+
+test("guided touch rejects a replacement finger and waits for a fresh start", () => {
+  const start = startGuidedTouch([finger(2, 180)]);
+  assert.deepEqual(moveGuidedTouch(start, [finger(3, 90)]), { next: null, deltaY: 0 });
+  assert.equal(moveGuidedTouch(startGuidedTouch([finger(3, 90)]), [finger(3, 80)]).deltaY, 10);
+});
+
+test("portfolio app resets guided touch state on end and cancel", () => {
+  const source = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(source, /moveGuidedTouch\(guidedTouchRef.current, e.touches\)/);
+  assert.match(source, /addEventListener\('touchend', resetGuidedTouch/);
+  assert.match(source, /addEventListener\('touchcancel', resetGuidedTouch/);
+  assert.match(source, /removeEventListener\('touchend', resetGuidedTouch/);
+  assert.match(source, /removeEventListener\('touchcancel', resetGuidedTouch/);
 });
