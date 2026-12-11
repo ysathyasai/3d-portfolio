@@ -102,26 +102,28 @@ export function interpolateCameraState(
   };
 }
 
+function normalizeProjectSearch(value: string): string {
+  return value.normalize('NFD').replace(/(\p{Script=Latin})\p{M}+/gu, '$1').toLowerCase();
+}
+
 export function filterProjects(
   projects: ProjectItem[],
   category: 'all' | 'ai-ml' | 'fullstack' | 'web3' | 'systems',
   searchQuery = '',
 ): ProjectItem[] {
-  const q = searchQuery.trim().toLowerCase();
+  const terms = normalizeProjectSearch(searchQuery).split(/\s+/u).filter(Boolean);
   return projects.filter((proj) => {
     const matchesCategory = category === 'all' || proj.category === category;
     if (!matchesCategory) return false;
-    if (!q) return true;
-    const haystack = [
+    if (!terms.length) return true;
+    const haystack = normalizeProjectSearch([
       proj.title,
       proj.subtitle,
       proj.summary,
       proj.badgeText,
       ...proj.techStack,
-    ]
-      .join(' ')
-      .toLowerCase();
-    return haystack.includes(q);
+    ].join(' '));
+    return terms.every((term) => haystack.includes(term));
   });
 }
 
