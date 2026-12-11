@@ -7,6 +7,7 @@ import {
   startGuidedTouch,
   moveGuidedTouch,
   guidedWheelPixels,
+  capExploreMovement,
   getGuidedShortcut,
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
@@ -345,4 +346,24 @@ test("canvas passes reduced motion to initial and live camera interpolation", ()
   const source = readFileSync(new URL('../components/DeveloperUniverseCanvas.tsx', import.meta.url), 'utf8');
   assert.match(source, /interpolateCameraState\(\s*propsRef.current.scrollProgress,\s*isPortrait,\s*propsRef.current.reducedMotion,?\s*\)/);
   assert.equal((source.match(/interpolateCameraState\(prog, isMobilePortrait, isReduced\)/g) ?? []).length, 2);
+});
+
+test("explore diagonal input is capped at single axis full speed", () => {
+  for (const [forward, right] of [[1, 1], [-1, 1], [2, 0], [1.3, -1.4]]) {
+    const result = capExploreMovement(forward, right);
+    assert.ok(Math.abs(Math.hypot(result.forward, result.right) - 1) < 1e-12);
+    assert.equal(Math.sign(result.forward), Math.sign(forward));
+    assert.equal(Math.sign(result.right), Math.sign(right));
+  }
+});
+test("explore movement keeps partial analog input and safely ignores invalid axes", () => {
+  assert.deepEqual(capExploreMovement(0.3, -0.4), { forward: 0.3, right: -0.4 });
+  assert.deepEqual(capExploreMovement(0, 0), { forward: 0, right: 0 });
+  assert.deepEqual(capExploreMovement(NaN, 0.5), { forward: 0, right: 0.5 });
+});
+test("canvas applies bounded explore movement after combining keyboard and joystick", () => {
+  const source = readFileSync(new URL('../components/DeveloperUniverseCanvas.tsx', import.meta.url), 'utf8');
+  assert.match(source, /forwardInput \+= joyVec.y;\s*}\s*const movement = capExploreMovement\(forwardInput, rightInput\);/);
+  assert.match(source, /addScaledVector\(_droneForward, movement.forward \* moveSpeed\)/);
+  assert.match(source, /addScaledVector\(_droneRight, movement.right \* moveSpeed\)/);
 });

@@ -373,3 +373,9 @@ export function guidedWheelPixels(
   }
   return 0;
 }
+export function capExploreMovement(forward: number, right: number) {
+  const safeForward = Number.isFinite(forward) ? forward : 0;
+  const safeRight = Number.isFinite(right) ? right : 0;
+  const limit = Math.max(1, Math.hypot(safeForward, safeRight));
+  return { forward: safeForward / limit, right: safeRight / limit };
+}
