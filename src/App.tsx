@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import {
   CHAPTERS,
   PROJECTS,
@@ -31,9 +31,36 @@ import { BottomControlDock } from './components/BottomControlDock';
 import { ChapterNarrativeOverlay } from './components/ChapterNarrativeOverlay';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { RecruiterQuickViewModal } from './components/RecruiterQuickViewModal';
-import { AiArchitectureLabModal } from './components/AiArchitectureLabModal';
 import { AccessibleProjectGridDrawer } from './components/AccessibleProjectGridDrawer';
 import { ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Compass } from 'lucide-react';
+
+const AiArchitectureLabModal = lazy(() =>
+  import('./components/AiArchitectureLabModal').then((module) => ({ default: module.AiArchitectureLabModal })),
+);
+
+class AiLabLoadBoundary extends React.Component<
+  { isOpen: boolean; onClose: () => void; children: React.ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    if (!this.props.isOpen) return null;
+    return (
+      <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75">
+        <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 text-slate-100">
+          <p role="alert">The AI Architecture Lab could not load. Refresh the page to try again.</p>
+          <button type="button" className="mt-3 underline" onClick={this.props.onClose}>Close</button>
+        </div>
+      </div>
+    );
+  }
+}
 
 export default function App() {
   const initialRoute = parseInitialUrlState(
@@ -49,6 +76,7 @@ export default function App() {
   const [quickViewOpen, setQuickViewOpen] = useState<boolean>(initialRoute.quickView);
   const [projectGridOpen, setProjectGridOpen] = useState<boolean>(false);
   const [aiLabOpen, setAiLabOpen] = useState<boolean>(false);
+  const [aiLabRequested, setAiLabRequested] = useState(false);
   const [aiLabInitialPrompt, setAiLabInitialPrompt] = useState<string | undefined>(undefined);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(false);
@@ -269,6 +297,7 @@ export default function App() {
   const handleOpenAiLab = useCallback((initialPrompt?: string) => {
     soundEngine.playClick();
     setAiLabInitialPrompt(initialPrompt);
+    setAiLabRequested(true);
     setAiLabOpen(true);
   }, []);
 
@@ -511,19 +540,34 @@ export default function App() {
       />
 
       {/* Gemini High-Thinking Architecture Lab & Workshop CLI Modal */}
-      <AiArchitectureLabModal
-        isOpen={aiLabOpen}
-        initialPrompt={aiLabInitialPrompt}
-        onClose={() => setAiLabOpen(false)}
-        onSelectChapterById={handleSelectChapterById}
-        onOpenProjectById={(id) => {
-          const found = PROJECTS.find((p) => p.id === id);
-          if (found) {
-            setAiLabOpen(false);
-            setSelectedProject(found);
-          }
-        }}
-      />
+      {aiLabRequested && (
+        <AiLabLoadBoundary isOpen={aiLabOpen} onClose={() => setAiLabOpen(false)}>
+          <Suspense fallback={aiLabOpen ? (
+            <div className="fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75">
+              <div className="rounded-xl border border-slate-700 bg-slate-900 p-4 text-slate-100">
+                <p role="status">Loading AI Architecture Lab…</p>
+                <button type="button" className="mt-3 underline" onClick={() => setAiLabOpen(false)}>
+                  Close
+                </button>
+              </div>
+            </div>
+          ) : null}>
+            <AiArchitectureLabModal
+              isOpen={aiLabOpen}
+              initialPrompt={aiLabInitialPrompt}
+              onClose={() => setAiLabOpen(false)}
+              onSelectChapterById={handleSelectChapterById}
+              onOpenProjectById={(id) => {
+                const found = PROJECTS.find((p) => p.id === id);
+                if (found) {
+                  setAiLabOpen(false);
+                  setSelectedProject(found);
+                }
+              }}
+            />
+          </Suspense>
+        </AiLabLoadBoundary>
+      )}
     </div>
   );
 }
