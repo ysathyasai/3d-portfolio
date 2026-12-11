@@ -51,6 +51,6 @@ jobs:
       - name: Check TypeScript
         run: npm exec --yes --package=bun@1.4.0 -- bun run lint
       - name: Build frontend with manifest
-        run: npm exec --yes --package=bun@1.4.0 -- bun run build --manifest
+        run: npm exec --yes --package=bun@1.4.0 -- bun run build --manifest --configLoader native
       - name: Verify initial JS and deferred chunks
         run: node scripts/check-portfolio-bundle.mjs
