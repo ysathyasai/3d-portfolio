@@ -340,3 +340,19 @@ export function bindExploreKeys(
     },
   };
 }
+type GuidedTouchPoint = Pick<Touch, 'identifier' | 'clientY'>;
+
+export function startGuidedTouch(touches: ArrayLike<GuidedTouchPoint>): GuidedTouchPoint | null {
+  if (touches.length !== 1) return null;
+  const { identifier, clientY } = touches[0];
+  return { identifier, clientY };
+}
+
+export function moveGuidedTouch(previous: GuidedTouchPoint | null, touches: ArrayLike<GuidedTouchPoint>) {
+  const next = startGuidedTouch(touches);
+  if (!previous || !next || previous.identifier !== next.identifier) {
+    return { next: null, deltaY: 0 };
+  }
+  return { next, deltaY: previous.clientY - next.clientY };
+}
+

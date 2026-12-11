@@ -14,6 +14,8 @@ import {
   getProgressFromChapterIndex,
   parseInitialUrlState,
   getGuidedShortcut,
+  startGuidedTouch,
+  moveGuidedTouch,
 } from './utils/worldLogic';
 import { soundEngine } from './utils/soundEngine';
 import {
@@ -72,7 +74,7 @@ export default function App() {
 
   const activeChapterIndex = getChapterIndexFromProgress(scrollProgress, CHAPTERS.length);
   const prevChapterRef = useRef<number>(activeChapterIndex);
-  const touchStartYRef = useRef<number | null>(null);
+  const guidedTouchRef = useRef<ReturnType<typeof startGuidedTouch>>(null);
 
   // Detect prefers-reduced-motion
   useEffect(() => {
@@ -133,31 +135,34 @@ export default function App() {
       setScrollProgress((prev) => clamp01(prev + delta));
     };
 
+    const resetGuidedTouch = () => { guidedTouchRef.current = null; };
+
     const handleTouchStart = (e: TouchEvent) => {
-      if (isModalActive || exploreMode) return;
       const target = e.target as HTMLElement | null;
-      if (target && (target.closest('.overflow-y-auto') || target.closest('button') || target.closest('a') || target.closest('input') || target.closest('textarea'))) {
-        touchStartYRef.current = null;
+      if (isModalActive || exploreMode ||
+          target?.closest?.('.overflow-y-auto, button, a, input, textarea, select, [contenteditable="true"]')) {
+        resetGuidedTouch();
         return;
       }
-      if (e.touches.length === 1) {
-        touchStartYRef.current = e.touches[0].clientY;
-      }
+      guidedTouchRef.current = startGuidedTouch(e.touches);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (isModalActive || exploreMode || touchStartYRef.current === null) return;
-      if (e.touches.length !== 1) return;
-      const currentY = e.touches[0].clientY;
-      const dy = touchStartYRef.current - currentY;
-      touchStartYRef.current = currentY;
-      if (Math.abs(dy) > 2) {
-        if (!introDismissed && Math.abs(dy) > 12) {
+      if (isModalActive || exploreMode) {
+        resetGuidedTouch();
+        return;
+      }
+      const { next, deltaY } = moveGuidedTouch(guidedTouchRef.current, e.touches);
+      guidedTouchRef.current = next;
+      if (Math.abs(deltaY) > 2) {
+        if (!introDismissed && Math.abs(deltaY) > 12) {
           setIntroDismissed(true);
         }
-        setScrollProgress((prev) => clamp01(prev + dy * 0.0009));
+        setScrollProgress((prev) => clamp01(prev + deltaY * 0.0009));
       }
     };
+
+    if (isModalActive || exploreMode) resetGuidedTouch();
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (isModalActive) return;
@@ -173,11 +178,15 @@ export default function App() {
     window.addEventListener('wheel', handleWheel, { passive: true });
     window.addEventListener('touchstart', handleTouchStart, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
+    window.addEventListener('touchend', resetGuidedTouch, { passive: true });
+    window.addEventListener('touchcancel', resetGuidedTouch, { passive: true });
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('wheel', handleWheel);
       window.removeEventListener('touchstart', handleTouchStart);
       window.removeEventListener('touchmove', handleTouchMove);
+      window.removeEventListener('touchend', resetGuidedTouch);
+      window.removeEventListener('touchcancel', resetGuidedTouch);
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [
