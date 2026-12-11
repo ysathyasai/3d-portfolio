@@ -19,6 +19,9 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /package.json
+            /favicon.ico
+            /public/favicon.ico
+            /src/utils/favicon.test.ts
             /src/App.tsx
             /src/components/DeveloperUniverseCanvas.tsx
             /src/utils/worldLogic.ts
