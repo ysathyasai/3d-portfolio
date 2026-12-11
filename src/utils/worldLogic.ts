@@ -63,6 +63,7 @@ export interface InterpolatedWorldState {
 export function interpolateCameraState(
   progress: number,
   isMobilePortrait = false,
+  reducedMotion = false,
 ): InterpolatedWorldState {
   const p = clamp01(progress);
   const count = CHAPTERS.length;
@@ -81,7 +82,7 @@ export function interpolateCameraState(
 
   // Add a subtle arc on Y during transitions between islands for cinematic sweep
   const basePos = lerpVec3(posA, posB, segmentT);
-  const arcBoost = Math.sin(segmentT * Math.PI) * (isMobilePortrait ? 1.0 : 1.4);
+  const arcBoost = reducedMotion ? 0 : Math.sin(segmentT * Math.PI) * (isMobilePortrait ? 1.0 : 1.4);
   const cameraPosition: [number, number, number] = [
     basePos[0],
     basePos[1] + arcBoost,

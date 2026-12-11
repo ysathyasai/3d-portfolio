@@ -321,7 +321,11 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
 
     const aspect = window.innerWidth / window.innerHeight;
     const isPortrait = aspect < 0.85;
-    const initialInterp = interpolateCameraState(propsRef.current.scrollProgress, isPortrait);
+    const initialInterp = interpolateCameraState(
+      propsRef.current.scrollProgress,
+      isPortrait,
+      propsRef.current.reducedMotion,
+    );
     const camera = new THREE.PerspectiveCamera(
       isPortrait ? 60 : 52,
       aspect,
@@ -1443,7 +1447,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
         droneGroup.visible = true;
 
         if (!wasExploreMode) {
-          const interp = interpolateCameraState(prog, isMobilePortrait);
+          const interp = interpolateCameraState(prog, isMobilePortrait, isReduced);
           droneGroup.position.set(
             interp.cameraTarget[0],
             2.2,
@@ -1488,7 +1492,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
         wasExploreMode = false;
         droneGroup.visible = false;
 
-        const interp = interpolateCameraState(prog, isMobilePortrait);
+        const interp = interpolateCameraState(prog, isMobilePortrait, isReduced);
         const px = isReduced || isMobilePortrait ? 0 : pointerParallax.x;
         const py = isReduced || isMobilePortrait ? 0 : pointerParallax.y;
 
