@@ -144,3 +144,28 @@ test("explicit portfolio modes still activate without a known chapter", () => {
     assert.equal(parseInitialUrlState(query, hash).skipIntro, true);
   }
 });
+
+test("project search matches multiple terms across descriptive fields", () => {
+  const ids = filterProjects(PROJECTS, 'fullstack', '  PBKDF2\tYieldGrid  ').map((project) => project.id);
+  assert.deepEqual(ids, ['yieldgrid']);
+});
+test("project search ignores accent marks without removing language punctuation", () => {
+  const samples = [
+    { ...PROJECTS[0], id: 'sample-one', title: 'Café Core', techStack: ['C++'] },
+    { ...PROJECTS[1], id: 'sample-two', title: 'Cafe Core', techStack: ['C'] },
+  ];
+  assert.deepEqual(filterProjects(samples, 'all', 'cafe c++').map((project) => project.id), ['sample-one']);
+});
+test("project search requires all terms and keeps the category filter", () => {
+  assert.deepEqual(filterProjects(PROJECTS, 'ai-ml', 'YieldGrid PBKDF2'), []);
+  assert.deepEqual(filterProjects(PROJECTS, 'fullstack', 'YieldGrid nonexistent-fixture'), []);
+  assert.equal(filterProjects(PROJECTS, 'all', '   ').length, PROJECTS.length);
+});
+test('project search keeps meaningful non Latin vowel marks', () => {
+  const base = { ...PROJECTS[0], subtitle: '', summary: '', badgeText: '', techStack: [] };
+  const projects = [
+    { ...base, id: 'sample-short', title: 'కల' },
+    { ...base, id: 'sample-long', title: 'కాల' },
+  ];
+  assert.deepEqual(filterProjects(projects, 'all', 'కాల').map((project) => project.id), ['sample-long']);
+});
