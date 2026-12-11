@@ -304,3 +304,39 @@ export function getGuidedShortcut(event: Pick<KeyboardEvent,
   return null;
 }
 
+const EXPLORE_KEYS = new Set([
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight',
+]);
+
+export function bindExploreKeys(
+  windowEvents: EventTarget,
+  visibilityEvents: EventTarget & { readonly visibilityState: DocumentVisibilityState },
+  isExploring: () => boolean,
+) {
+  const keys = new Set<string>();
+  const onKeyDown = (event: Event) => {
+    const code = (event as KeyboardEvent).code;
+    if (isExploring() && EXPLORE_KEYS.has(code)) keys.add(code);
+  };
+  const onKeyUp = (event: Event) => { keys.delete((event as KeyboardEvent).code); };
+  const clear = () => keys.clear();
+  const onVisibilityChange = () => {
+    if (visibilityEvents.visibilityState !== 'visible') clear();
+  };
+
+  windowEvents.addEventListener('keydown', onKeyDown);
+  windowEvents.addEventListener('keyup', onKeyUp);
+  windowEvents.addEventListener('blur', clear);
+  visibilityEvents.addEventListener('visibilitychange', onVisibilityChange);
+
+  return {
+    keys,
+    dispose() {
+      clear();
+      windowEvents.removeEventListener('keydown', onKeyDown);
+      windowEvents.removeEventListener('keyup', onKeyUp);
+      windowEvents.removeEventListener('blur', clear);
+      visibilityEvents.removeEventListener('visibilitychange', onVisibilityChange);
+    },
+  };
+}

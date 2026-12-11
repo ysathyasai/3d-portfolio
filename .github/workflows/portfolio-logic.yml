@@ -20,6 +20,7 @@ jobs:
           sparse-checkout: |
             /package.json
             /src/App.tsx
+            /src/components/DeveloperUniverseCanvas.tsx
             /src/utils/worldLogic.ts
             /src/utils/worldLogic.test.ts
             /src/data/portfolio.ts

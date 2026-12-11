@@ -16,7 +16,7 @@ import {
   HACKATHON_ARENAS,
   EXPERIENCE_TRACKS,
 } from '../data/portfolio';
-import { interpolateCameraState } from '../utils/worldLogic';
+import { bindExploreKeys, interpolateCameraState } from '../utils/worldLogic';
 
 export interface Interactive3DSelection {
   type:
@@ -1315,7 +1315,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     const pointerParallax = { x: 0, y: 0 };
-    const activeKeys: Record<string, boolean> = {};
+    const movementKeys = bindExploreKeys(window, document, () => propsRef.current.exploreMode);
     let lastRaycastTime = 0;
 
     const handlePointerMove = (e: PointerEvent) => {
@@ -1354,13 +1354,6 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
       }
     };
 
-    const handleKeyDown = (e: KeyboardEvent) => {
-      activeKeys[e.code] = true;
-    };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      activeKeys[e.code] = false;
-    };
-
     const handleResize = () => {
       const newAspect = window.innerWidth / window.innerHeight;
       camera.aspect = newAspect;
@@ -1372,8 +1365,6 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
 
     renderer.domElement.addEventListener('pointermove', handlePointerMove);
     renderer.domElement.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('keydown', handleKeyDown);
-    window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('resize', handleResize);
 
     // =========================================================================
@@ -1470,10 +1461,10 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
 
         let forwardInput = 0;
         let rightInput = 0;
-        if (activeKeys['KeyW'] || activeKeys['ArrowUp']) forwardInput += 1;
-        if (activeKeys['KeyS'] || activeKeys['ArrowDown']) forwardInput -= 1;
-        if (activeKeys['KeyD'] || activeKeys['ArrowRight']) rightInput += 1;
-        if (activeKeys['KeyA'] || activeKeys['ArrowLeft']) rightInput -= 1;
+        if (movementKeys.keys.has('KeyW') || movementKeys.keys.has('ArrowUp')) forwardInput += 1;
+        if (movementKeys.keys.has('KeyS') || movementKeys.keys.has('ArrowDown')) forwardInput -= 1;
+        if (movementKeys.keys.has('KeyD') || movementKeys.keys.has('ArrowRight')) rightInput += 1;
+        if (movementKeys.keys.has('KeyA') || movementKeys.keys.has('ArrowLeft')) rightInput -= 1;
 
         if (joyVec) {
           rightInput += joyVec.x;
@@ -1537,8 +1528,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
       renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
-      window.removeEventListener('keydown', handleKeyDown);
-      window.removeEventListener('keyup', handleKeyUp);
+      movementKeys.dispose();
       window.removeEventListener('resize', handleResize);
       controls.dispose();
       gridTex.dispose();
