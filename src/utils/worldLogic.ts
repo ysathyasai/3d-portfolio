@@ -379,3 +379,16 @@ export function capExploreMovement(forward: number, right: number) {
   const limit = Math.max(1, Math.hypot(safeForward, safeRight));
   return { forward: safeForward / limit, right: safeRight / limit };
 }
+export type DronePadHold = { pointerId: number; direction: { x: number; y: number } };
+
+export function pressDronePad(
+  held: DronePadHold | null,
+  pointerId: number,
+  direction: DronePadHold['direction'],
+): DronePadHold {
+  return held ?? { pointerId, direction };
+}
+
+export function releaseDronePad(held: DronePadHold | null, pointerId: number): DronePadHold | null {
+  return held?.pointerId === pointerId ? null : held;
+}
