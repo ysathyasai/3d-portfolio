@@ -16,7 +16,7 @@ import {
   HACKATHON_ARENAS,
   EXPERIENCE_TRACKS,
 } from '../data/portfolio';
-import { bindExploreKeys, interpolateCameraState } from '../utils/worldLogic';
+import { bindExploreKeys, capExploreMovement, interpolateCameraState } from '../utils/worldLogic';
 
 export interface Interactive3DSelection {
   type:
@@ -1475,11 +1475,12 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
           forwardInput += joyVec.y;
         }
 
-        if (Math.abs(forwardInput) > 0.01 || Math.abs(rightInput) > 0.01) {
+        const movement = capExploreMovement(forwardInput, rightInput);
+        if (Math.abs(movement.forward) > 0.01 || Math.abs(movement.right) > 0.01) {
           _scratchVec
             .set(0, 0, 0)
-            .addScaledVector(_droneForward, forwardInput * moveSpeed)
-            .addScaledVector(_droneRight, rightInput * moveSpeed);
+            .addScaledVector(_droneForward, movement.forward * moveSpeed)
+            .addScaledVector(_droneRight, movement.right * moveSpeed);
 
           droneGroup.position.add(_scratchVec);
           camera.position.add(_scratchVec);
