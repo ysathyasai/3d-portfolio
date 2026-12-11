@@ -287,3 +287,20 @@ export function parseInitialUrlState(
     selectedProjectId: matchedProj ? matchedProj.id : null,
   };
 }
+type GuidedShortcut = 'toggle-dock' | 'next' | 'previous';
+
+export function getGuidedShortcut(event: Pick<KeyboardEvent,
+  'key' | 'target' | 'repeat' | 'defaultPrevented' | 'isComposing' | 'altKey' | 'ctrlKey' | 'metaKey' | 'shiftKey'
+>, exploreMode: boolean): GuidedShortcut | null {
+  if (event.defaultPrevented || event.isComposing ||
+      event.altKey || event.ctrlKey || event.metaKey) return null;
+  const target = event.target as HTMLElement | null;
+  if (target?.isContentEditable || target?.closest?.('input, textarea, select, [role="textbox"]')) return null;
+
+  if (event.key.toLowerCase() === 'h') return event.repeat ? null : 'toggle-dock';
+  if (exploreMode || event.shiftKey) return null;
+  if (event.key === 'ArrowDown' || event.key === 'PageDown') return 'next';
+  if (event.key === 'ArrowUp' || event.key === 'PageUp') return 'previous';
+  return null;
+}
+
