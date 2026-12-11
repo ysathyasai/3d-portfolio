@@ -8,14 +8,14 @@ function fixture() {
   return {
     'index.html': { file: 'assets/main.js', isEntry: true, imports: ['vendor', 'lib'], dynamicImports: [webgl, lab] },
     vendor: { file: 'assets/vendor.js', imports: ['lib'] },
-    lib: { file: 'assets/lib.js' },
+    lib: { file: 'assets/lib.js', imports: [] as string[] },
     [webgl]: { file: 'assets/webgl.js', isDynamicEntry: true },
     [lab]: { file: 'assets/lab.js', isDynamicEntry: true },
   };
 }
 test("bundle budget includes static imports only and counts each script once", () => {
-  const read = [];
-  const result = checkPortfolioBundle(fixture(), (file) => { read.push(file); return 100; });
+  const read: string[] = [];
+  const result = checkPortfolioBundle(fixture(), (file: string) => { read.push(file); return 100; });
   assert.deepEqual(result, { initialBytes: 300, initialScripts: 3 });
   assert.deepEqual(read.sort(), ['assets/lib.js', 'assets/main.js', 'assets/vendor.js']);
 });
