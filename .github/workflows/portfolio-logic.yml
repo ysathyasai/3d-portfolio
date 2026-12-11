@@ -22,6 +22,8 @@ jobs:
             /favicon.ico
             /public/favicon.ico
             /src/utils/favicon.test.ts
+            /src/utils/softwareFramePacer.ts
+            /src/utils/softwareFramePacer.test.ts
             /src/App.tsx
             /src/components/DeveloperUniverseCanvas.tsx
             /src/utils/worldLogic.ts
