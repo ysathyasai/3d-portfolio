@@ -118,3 +118,29 @@ test("terminal lists ambiguous project matches without opening one", () => {
   assert.match(response.response, /cardano-web3-suite/);
   assert.match(response.response, /flask-video-downloader/);
 });
+
+test("unknown portfolio fragments leave the normal intro in place", () => {
+  for (const [query, hash] of [['', '#not-a-chapter'], ['?chapter=unknown', '#invalid']]) {
+    const route = parseInitialUrlState(query, hash);
+    assert.equal(route.skipIntro, false);
+    assert.equal(route.initialChapterIndex, 0);
+  }
+});
+test("valid chapter links skip the intro and start at the requested chapter", () => {
+  for (const [query, hash, index] of [['?chapter=ARRIVAL', '', 0], ['?chapter=projects', '', 6], ['', '#chapter-07', 6]] as const) {
+    const route = parseInitialUrlState(query, hash);
+    assert.equal(route.skipIntro, true);
+    assert.equal(route.initialChapterIndex, index);
+  }
+});
+test("an invalid chapter query does not hide a valid chapter fragment", () => {
+  const route = parseInitialUrlState('?chapter=unknown', '#playground');
+  assert.equal(route.skipIntro, true);
+  assert.equal(route.initialChapterIndex, CHAPTERS.findIndex((chapter) => chapter.id === 'playground'));
+  assert.equal(parseInitialUrlState('?chapter=arrival', '#playground').initialChapterIndex, 0);
+});
+test("explicit portfolio modes still activate without a known chapter", () => {
+  for (const [query, hash] of [['?skipIntro=1', ''], ['?view=quick', '#unknown'], ['?mode=explore', ''], ['?project=kodex', ''], ['', '#quick-view']]) {
+    assert.equal(parseInitialUrlState(query, hash).skipIntro, true);
+  }
+});
