@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { X, Github, ExternalLink, Sparkles } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
 import { filterProjects } from '../utils/worldLogic';
@@ -18,6 +18,7 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
 }) => {
   const [category, setCategory] = useState<'all' | 'ai-ml' | 'fullstack' | 'web3' | 'systems'>('all');
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen) return null;
 
@@ -59,7 +60,11 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
 
         {/* Category Filter & Search */}
         <div className="flex flex-wrap items-center justify-between gap-3 py-4 border-b border-slate-800">
-          <div className="flex items-center gap-1 p-1 bg-[#0B1221] border border-slate-800 rounded-lg">
+          <div
+            role="group"
+            aria-label="Project category"
+            className="flex min-w-0 max-w-full flex-wrap items-center gap-1 p-1 bg-[#0B1221] border border-slate-800 rounded-lg"
+          >
             {(
               [
                 ['all', 'All Systems'],
@@ -73,7 +78,8 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
                 key={key}
                 type="button"
                 onClick={() => setCategory(key)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                aria-pressed={category === key}
+                className={`min-h-11 px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   category === key
                     ? 'bg-amber-500 text-slate-950 font-semibold'
                     : 'text-slate-300 hover:text-white'
@@ -86,13 +92,33 @@ export const AccessibleProjectGridDrawer: React.FC<AccessibleProjectGridDrawerPr
 
           <input
             type="search"
+            ref={searchRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search projects or tech..."
             aria-label="Search projects"
-            className="px-3.5 py-1.5 rounded-lg bg-[#0B1221] border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
+            className="min-h-11 w-full min-w-0 sm:w-auto px-3.5 py-1.5 rounded-lg bg-[#0B1221] border border-slate-800 text-xs text-white focus:outline-none focus:border-amber-500"
           />
         </div>
+
+        <p role="status" className={filtered.length ? 'sr-only' : 'mt-6 text-sm text-slate-300'}>
+          {filtered.length
+            ? `${filtered.length} ${filtered.length === 1 ? 'project' : 'projects'} found.`
+            : 'No projects match your filters.'}
+        </p>
+        {filtered.length === 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setCategory('all');
+              setQuery('');
+              searchRef.current?.focus();
+            }}
+            className="mt-2 min-h-11 px-3 rounded-lg border border-slate-700 text-sm text-slate-200 hover:border-amber-400 hover:text-white cursor-pointer"
+          >
+            Clear filters
+          </button>
+        )}
 
         {/* Grid Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
