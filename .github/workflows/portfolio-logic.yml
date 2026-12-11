@@ -25,9 +25,32 @@ jobs:
             /src/utils/worldLogic.test.ts
             /src/utils/labLoading.test.ts
             /src/utils/universeLoading.test.ts
+            /src/utils/bundleBudget.test.ts
+            /scripts/check-portfolio-bundle.mjs
             /src/data/portfolio.ts
       - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
         with:
           node-version: '24'
       - name: Run offline world logic tests
         run: node --test --test-reporter=tap src/utils/*.test.ts
+
+  frontend-build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
+        with:
+          node-version: '24'
+      - name: Install exact frontend dependencies
+        run: npm exec --yes --package=bun@1.4.0 -- bun install --frozen-lockfile --ignore-scripts
+      - name: Check TypeScript
+        run: npm exec --yes --package=bun@1.4.0 -- bun run lint
+      - name: Build frontend with manifest
+        run: npm exec --yes --package=bun@1.4.0 -- bun run build --manifest
+      - name: Verify initial JS and deferred chunks
+        run: node scripts/check-portfolio-bundle.mjs
