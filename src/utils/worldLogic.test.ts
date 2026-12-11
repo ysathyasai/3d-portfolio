@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
   clamp01,
+  bindExploreKeys,
   getGuidedShortcut,
   getChapterIndexFromProgress,
   getProgressFromChapterIndex,
@@ -208,4 +209,51 @@ test("portfolio app delegates guided keyboard events to the tested shortcut func
   assert.match(handler, /if \(isModalActive\) return;/);
   assert.match(handler, /getGuidedShortcut\(e, exploreMode\)/);
   assert.match(handler, /handleSelectChapter\(activeChapterIndex \+ \(shortcut === 'next' \? 1 : -1\)\)/);
+});
+
+function dispatchKey(target: EventTarget, type: string, code: string) {
+  target.dispatchEvent(Object.assign(new Event(type), { code }));
+}
+
+test("explore input releases held movement when the window loses focus", () => {
+  const browser = new EventTarget();
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+  let exploring = false;
+  const input = bindExploreKeys(browser, page, () => exploring);
+  dispatchKey(browser, 'keydown', 'KeyW');
+  assert.equal(input.keys.size, 0);
+  exploring = true;
+  dispatchKey(browser, 'keydown', 'KeyW');
+  dispatchKey(browser, 'keydown', 'KeyD');
+  dispatchKey(browser, 'keydown', 'KeyQ');
+  assert.deepEqual([...input.keys], ['KeyW', 'KeyD']);
+  dispatchKey(browser, 'keyup', 'KeyW');
+  assert.deepEqual([...input.keys], ['KeyD']);
+  browser.dispatchEvent(new Event('blur'));
+  assert.equal(input.keys.size, 0);
+  input.dispose();
+});
+
+test("explore input clears only on hidden visibility and detaches cleanly", () => {
+  const browser = new EventTarget();
+  const page = Object.assign(new EventTarget(), { visibilityState: 'visible' as DocumentVisibilityState });
+  const input = bindExploreKeys(browser, page, () => true);
+  dispatchKey(browser, 'keydown', 'ArrowLeft');
+  page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(input.keys.has('ArrowLeft'), true);
+  page.visibilityState = 'hidden';
+  page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(input.keys.size, 0);
+  page.visibilityState = 'visible';
+  dispatchKey(browser, 'keydown', 'ArrowRight');
+  input.dispose();
+  dispatchKey(browser, 'keydown', 'KeyW');
+  assert.equal(input.keys.size, 0);
+});
+
+test("canvas uses the lifecycle bound keyboard state for explore movement", () => {
+  const source = readFileSync(new URL('../components/DeveloperUniverseCanvas.tsx', import.meta.url), 'utf8');
+  assert.match(source, /bindExploreKeys\(window, document, \(\) => propsRef.current.exploreMode\)/);
+  assert.match(source, /movementKeys\.keys\.has\('KeyW'\)/);
+  assert.match(source, /movementKeys\.dispose\(\)/);
 });
