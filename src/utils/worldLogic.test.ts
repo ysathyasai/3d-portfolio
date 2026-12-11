@@ -9,8 +9,8 @@ import {
   validateContactInput,
   executeTerminalCommand,
   parseInitialUrlState,
-} from './worldLogic';
-import { CHAPTERS, PROJECTS } from '../data/portfolio';
+} from './worldLogic.ts';
+import { CHAPTERS, PROJECTS } from '../data/portfolio.ts';
 
 test('CHAPTERS has 14 chapters and camera progress conversions are deterministic and reversible', () => {
   assert.equal(CHAPTERS.length, 14);
@@ -99,4 +99,22 @@ test('parseInitialUrlState supports ?autostart=1, ?view=quick, and 14-chapter de
   assert.equal(deep.skipIntro, true);
   assert.equal(deep.initialChapterIndex, 6);
   assert.equal(deep.selectedProjectId, 'khet2kitchen');
+});
+
+test("terminal opens an exact project id or title even with tab spacing", () => {
+  assert.equal(executeTerminalCommand('open\tKODEX').targetId, 'kodex');
+  assert.equal(executeTerminalCommand('  open Khet2Kitchen (K2K)  ').targetId, 'khet2kitchen');
+});
+test("terminal still opens a uniquely matching partial project name", () => {
+  const response = executeTerminalCommand('open Behavioral');
+  assert.equal(response.action, 'open-project');
+  assert.equal(response.targetId, 'composite-behavioral-modeling');
+});
+test("terminal lists ambiguous project matches without opening one", () => {
+  const response = executeTerminalCommand('open a');
+  assert.equal(response.action, undefined);
+  assert.equal(response.targetId, undefined);
+  assert.match(response.response, /More than one project matches/);
+  assert.match(response.response, /cardano-web3-suite/);
+  assert.match(response.response, /flask-video-downloader/);
 });
