@@ -3,7 +3,7 @@ import {
   PROJECTS,
   TERMINAL_EASTER_EGGS,
   type ProjectItem,
-} from '../data/portfolio';
+} from '../data/portfolio.ts';
 
 export function clamp01(val: number): number {
   if (Number.isNaN(val)) return 0;
@@ -206,14 +206,20 @@ export function executeTerminalCommand(rawInput: string): TerminalCommandOutput 
     }
   }
 
-  if (lower.startsWith('open ')) {
-    const slug = lower.replace('open ', '').trim();
-    const matched = PROJECTS.find(
-      (p) =>
-        p.id.toLowerCase().includes(slug) ||
-        p.title.toLowerCase().includes(slug),
-    );
-    if (matched) {
+  const openMatch = /^open\s+(.+)$/.exec(lower);
+  if (openMatch) {
+    const query = openMatch[1].trim();
+    const fields = (project: ProjectItem) => [project.id, project.slug, project.title].map((value) => value.toLowerCase());
+    const exact = PROJECTS.find((project) => fields(project).includes(query));
+    const matches = exact ? [exact] : PROJECTS.filter((project) => fields(project).some((value) => value.includes(query)));
+    if (matches.length > 1) {
+      return {
+        command: trimmed,
+        response: `More than one project matches "${query}": ${matches.map((project) => project.id).join(', ')}. Use open <project-id> to choose.`,
+      };
+    }
+    if (matches.length === 1) {
+      const [matched] = matches;
       return {
         command: trimmed,
         response: `Opening my architectural dossier for ${matched.title}...`,
