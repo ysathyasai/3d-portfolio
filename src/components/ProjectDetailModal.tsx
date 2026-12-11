@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import {
   X,
   Github,
@@ -22,28 +22,43 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   onClose,
   onAnalyzeWithAi,
 }) => {
-  useEffect(() => {
-    if (!project) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [project, onClose]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const isOpen = project !== null;
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!isOpen || !dialog) return;
+
+    // A modal dialog keeps the document behind it inert and restores focus on close.
+    dialog.showModal();
+    titleRef.current?.focus({ preventScroll: true });
+    return () => dialog.close();
+  }, [isOpen]);
+
+  const dismiss = () => {
+    // Close while connected so the browser can return focus to the opener.
+    dialogRef.current?.close();
+    onClose();
+  };
 
   if (!project) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialogRef}
       aria-labelledby="project-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/80 overflow-y-auto"
-      onClick={onClose}
+      className="fixed inset-0 m-0 h-full w-full max-h-none max-w-none border-0 bg-transparent p-4 sm:p-6 overflow-y-auto open:flex open:items-center open:justify-center backdrop:bg-black/80"
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) dismiss();
+      }}
     >
       <div
         className="relative w-full max-w-4xl bg-[#0B1221] border border-slate-800 rounded-2xl p-6 sm:p-8 text-slate-100 shadow-2xl my-auto max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
       >
         {/* Top Metadata & Close Button */}
         <div className="flex items-start justify-between gap-4 pb-5 border-b border-slate-800">
@@ -57,6 +72,8 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             </div>
             <h2
               id="project-modal-title"
+              ref={titleRef}
+              tabIndex={-1}
               className="text-2xl sm:text-3xl font-bold text-white font-display"
             >
               {project.title}
@@ -67,7 +84,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={dismiss}
             aria-label="Close Project Details"
             className="p-2 rounded-lg bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition-colors cursor-pointer shrink-0"
           >
@@ -127,7 +144,10 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
 
           <button
             type="button"
-            onClick={() => onAnalyzeWithAi(project.title)}
+            onClick={() => {
+              dialogRef.current?.close();
+              onAnalyzeWithAi(project.title);
+            }}
             className="ml-auto px-4 py-2 rounded-lg bg-slate-900 text-amber-300 border border-amber-500/40 hover:border-amber-400 text-xs font-medium flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -242,6 +262,6 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };

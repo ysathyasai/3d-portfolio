@@ -26,6 +26,8 @@ jobs:
             /src/utils/labLoading.test.ts
             /src/utils/universeLoading.test.ts
             /src/utils/bundleBudget.test.ts
+            /src/components/ProjectDetailModal.tsx
+            /src/utils/projectDialog.test.ts
             /scripts/check-portfolio-bundle.mjs
             /src/data/portfolio.ts
       - uses: actions/setup-node@395ad3262231945c25e8478fd5baf05154b1d79f
