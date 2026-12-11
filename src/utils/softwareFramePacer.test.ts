@@ -98,5 +98,5 @@ test('software frame pacing can cancel a deferred frame without a fence', () => 
 test('canvas disposes its software frame pacer before releasing the renderer', () => {
   const canvas = readFileSync(new URL('../components/DeveloperUniverseCanvas.tsx', import.meta.url), 'utf8');
   assert.match(canvas, /softwareFramePacer\.afterDraw\(tick\)/);
-  assert.match(canvas, /return \(\) => \{\s*cancelAnimationFrame\(frameId\);\s*softwareFramePacer\?\.dispose\(\);[\s\S]*?renderer\.dispose\(\);/);
+  assert.match(canvas, /const disposeCanvas = \(\) => \{[\s\S]*?cancelAnimationFrame\(frameId\);\s*softwareFramePacer\?\.dispose\(\);[\s\S]*?renderer\.dispose\(\);/);
 });

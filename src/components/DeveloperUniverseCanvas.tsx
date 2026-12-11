@@ -307,11 +307,6 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const handleContextLost = (e: Event) => {
-      e.preventDefault();
-    };
-    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
-
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x070b14);
     scene.fog = new THREE.FogExp2(0x070b14, 0.0072);
@@ -1379,6 +1374,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
     let lastFrameTime = startTime;
     let lastScrollProg = propsRef.current.scrollProgress;
     let frameId = 0;
+    let disposed = false;
     let wasExploreMode = false;
 
     const softwareContext = isSoftwareGl ? renderer.getContext() : null;
@@ -1390,6 +1386,7 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
       : null;
 
     function tick() {
+      if (disposed) return;
       const now = performance.now();
       const rawDelta = (now - lastFrameTime) / 1000;
       lastFrameTime = now;
@@ -1514,9 +1511,9 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
       }
     }
 
-    tick();
-
-    return () => {
+    const disposeCanvas = () => {
+      if (disposed) return;
+      disposed = true;
       cancelAnimationFrame(frameId);
       softwareFramePacer?.dispose();
       renderer.domElement.removeEventListener('pointermove', handlePointerMove);
@@ -1529,7 +1526,18 @@ export const DeveloperUniverseCanvas: React.FC<DeveloperUniverseCanvasProps> = (
       monTexLeft.dispose();
       monTexRight.dispose();
       renderer.dispose();
+      renderer.domElement.remove();
     };
+
+    function handleContextLost() {
+      if (disposed) return;
+      disposeCanvas();
+      setWebglSupported(false);
+    }
+
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
+    tick();
+    return disposeCanvas;
   }, []);
 
   if (!webglSupported) {
